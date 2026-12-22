@@ -32,13 +32,14 @@ select{font:inherit;padding:6px 10px;border-radius:8px}
 #marco:before{content:"";position:absolute;left:50%;top:-8px;transform:translateX(-50%);border:14px solid transparent;border-top:26px solid var(--crema);z-index:2}
 #rueda{display:block;width:100%;transition:transform 3.2s cubic-bezier(.15,.75,.15,1)}
 #rRes{font:700 1.7rem Georgia,serif;min-height:44px}
+input.nom{width:100%;font:inherit;font-size:22px;padding:12px 16px;border:0;border-radius:12px;background:var(--crema);color:var(--tinta);-webkit-user-select:text;user-select:text}
 </style></head><body>
 <main>
 <header><h1>👨‍👩‍👧‍👦 100 FAMILIARES DIJERON</h1></header>
 <section id="setup" class="fila">
   <p>4 equipos: la ruleta arma dos semifinales y los ganadores juegan la final. Gana el primero que se lleve 2 preguntas. El presentador tiene la hoja de respuestas y no juega.</p>
   <div class="fila" style="width:100%"><button class="sec" onclick="sortear()">🎲 Sortear nombres</button></div>
-  <textarea id="names" aria-label="Equipos, un nombre por línea" placeholder="Escribe 4 equipos, uno por línea"></textarea>
+  <div id="names" style="width:100%;display:grid;gap:10px"><input class="nom" maxlength="30" autocomplete="off" aria-label="Nombre del equipo 1" placeholder="Nombre del equipo 1"><input class="nom" maxlength="30" autocomplete="off" aria-label="Nombre del equipo 2" placeholder="Nombre del equipo 2"><input class="nom" maxlength="30" autocomplete="off" aria-label="Nombre del equipo 3" placeholder="Nombre del equipo 3"><input class="nom" maxlength="30" autocomplete="off" aria-label="Nombre del equipo 4" placeholder="Nombre del equipo 4"></div>
   <div id="err" style="width:100%;color:#ffb4a8"></div>
   <button onclick="empezar()">Sortear las semifinales 🎡</button>
 </section>
@@ -84,7 +85,8 @@ const PREGUNTAS=[
 let G=null,HIST=[],ACTX=null,seguro=0;
 const mezcla=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function sortear(){$("names").value=mezcla(NOMBRES).slice(0,4).join("\n")}
+const campos=()=>[...document.querySelectorAll("input.nom")];
+function sortear(){const m=mezcla(NOMBRES);campos().forEach((c,i)=>c.value=m[i])}
 function sonido(f,d){
   try{ACTX=ACTX||new (window.AudioContext||window.webkitAudioContext)();ACTX.resume();const o=ACTX.createOscillator(),g=ACTX.createGain();o.frequency.value=f;o.connect(g);g.connect(ACTX.destination);
     g.gain.setValueAtTime(.2,ACTX.currentTime);g.gain.exponentialRampToValueAtTime(.001,ACTX.currentTime+d);o.start();o.stop(ACTX.currentTime+d)}catch(e){}
@@ -92,8 +94,8 @@ function sonido(f,d){
 const NOMBREM=["Semifinal 1","Semifinal 2","La final"];
 let GIRO=0,girando=false;
 function empezar(){
-  const n=$("names").value.split("\n").map(s=>s.trim()).filter(Boolean);
-  if(n.length!==4){$("err").textContent="Se necesitan exactamente 4 equipos.";return}
+  const n=campos().map(c=>c.value.trim()).filter(Boolean);
+  if(n.length!==4){$("err").textContent="Falta el nombre de algún equipo.";return}
   $("err").textContent="";
   G={eq:n,duelos:[],libres:[0,1,2,3],m:0,n:0,r:0,mp:[0,0],res:[],ver:[],tapadas:[],x:0,dado:null,vista:"rul"};HIST=[];girando=false;pintar();
 }
