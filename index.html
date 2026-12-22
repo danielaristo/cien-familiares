@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>100 familiares dijeron</title>
+<style>
+:root{--verde:#0b3d2e;--verde2:#0f4b39;--crema:#f6f1e3;--oro:#c9a227;--tinta:#1d2a24;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--verde);color:var(--crema);font:18px/1.35 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+main{max-width:820px;margin:0 auto;padding:8px 18px 14px;text-align:center;display:grid;gap:8px}
+h1,h2{font-family:Georgia,serif;margin:0}h1{font-size:clamp(1.5rem,4.5vw,2.2rem)}
+button{font:600 1.1rem system-ui,sans-serif;cursor:pointer;border:0;border-radius:40px;padding:13px 26px;background:var(--oro);color:var(--verde);touch-action:manipulation}
+button:disabled{opacity:.35}
+button.sec{background:transparent;color:var(--crema);border:2px solid #ffffff55;font-size:1rem;padding:9px 18px}
+.hide{display:none!important}
+textarea{width:100%;height:220px;font:inherit;font-size:22px;padding:12px;border:0;border-radius:12px;background:var(--crema);color:var(--tinta)}
+select{font:inherit;padding:6px 10px;border-radius:8px}
+.fila{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+#fase{font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--oro);font-size:1rem}
+#duelo{font:700 clamp(1.2rem,3.6vw,1.7rem) Georgia,serif}
+#preg{font:700 clamp(1.5rem,4.4vw,2.3rem) Georgia,serif;background:var(--verde2);border-radius:14px;padding:14px}
+#casillas{display:grid;gap:8px}
+#casillas button{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;border-radius:12px;padding:6px 20px;font-size:1.45rem;background:var(--verde2);color:var(--crema);border:3px solid #ffffff44;text-align:left}
+#casillas button span{flex:1;text-align:center}
+#casillas button.ok{background:var(--crema);color:var(--tinta);border-color:var(--oro)}
+#equis{min-height:44px;font-size:2rem;letter-spacing:.2em}
+#bolsa{font:700 1.5rem Georgia,serif}
+.tabla{background:var(--verde2);border-radius:14px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}
+.tabla div{display:flex;justify-content:space-between;gap:8px;padding:5px 10px}
+#grande{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(60vw,60vh);color:#e2483a;pointer-events:none;background:#0008}
+#marco{position:relative;width:min(460px,80vw,48vh);margin:6px auto}
+#marco:before{content:"";position:absolute;left:50%;top:-8px;transform:translateX(-50%);border:14px solid transparent;border-top:26px solid var(--crema);z-index:2}
+#rueda{display:block;width:100%;transition:transform 3.2s cubic-bezier(.15,.75,.15,1)}
+#rRes{font:700 1.7rem Georgia,serif;min-height:44px}
+</style></head><body>
+<main>
+<header><h1>👨‍👩‍👧‍👦 100 FAMILIARES DIJERON</h1></header>
+<section id="setup" class="fila">
+  <p>4 equipos: la ruleta arma dos semifinales y los ganadores juegan la final. Gana el primero que se lleve 2 preguntas. El presentador tiene la hoja de respuestas y no juega.</p>
+  <div class="fila" style="width:100%"><button class="sec" onclick="sortear()">🎲 Sortear nombres</button></div>
+  <textarea id="names" aria-label="Equipos, un nombre por línea" placeholder="Escribe 4 equipos, uno por línea"></textarea>
+  <div id="err" style="width:100%;color:#ffb4a8"></div>
+  <button onclick="empezar()">Sortear las semifinales 🎡</button>
+</section>
+<section id="ruleta" class="hide" style="display:grid;gap:12px">
+  <h2 id="rTit"></h2>
+  <div id="marco"><svg id="rueda" viewBox="-100 -100 200 200"></svg></div>
+  <div id="rRes"></div>
+  <button id="bGirar" onclick="girar()">Girar la ruleta</button>
+</section>
+<section id="calendario" class="hide" style="display:grid;gap:12px"></section>
+<section id="juego" class="hide" style="display:grid;gap:10px">
+  <div id="fase"></div><div id="duelo"></div><div id="preg"></div>
+  <div id="casillas"></div>
+  <div id="equis" aria-live="polite"></div>
+  <div id="bolsa"></div>
+  <div class="fila"><button class="sec" id="bX" onclick="error()">❌ No está</button><button class="sec" id="bDes" onclick="deshacer()">↩ Deshacer</button></div>
+  <div id="ayuda"></div>
+  <div class="fila" id="dar"></div>
+  <button id="bSig" class="hide" onclick="siguiente()">Siguiente ronda ▶</button>
+  <div class="tabla" id="marcador"></div>
+  <button class="sec" id="bSalir" onclick="salir()" style="justify-self:center">Salir</button>
+</section>
+<section id="fin" class="hide" style="display:grid;gap:14px"></section>
+</main>
+<div id="grande" class="hide">✖</div>
+<script>
+const $=id=>document.getElementById(id), KEY="familiaCien";
+const NOMBRES=["Equipo Pecueca","Los Buñuelos","Los Dormilones","Las Tías Chismosas","Los Perezosos","Equipo Mentira","Los Flojos","Los Colados","Equipo Excusas"];
+/*PREGUNTAS*/
+const PREGUNTAS=[
+ ["Algo que no puede faltar en una novena",[["Buñuelos",38],["Natilla",27],["Villancicos",18],["Pesebre",11],["Panderetas",6]]],
+ ["Excusa para no lavar los platos",[["Estoy muy lleno",33],["Yo cociné",29],["Voy al baño",19],["Me duele algo",12],["Se me dañan las uñas",7]]],
+ ["Algo que dicen las tías en diciembre",[["¿Y el novio o la novia?",36],["¡Cómo estás de grande!",28],["Estás más gordito",20],["Coma más",10],["¿Cuándo los hijos?",6]]],
+ ["Algo que se pierde en la casa",[["El control del televisor",41],["Las llaves",30],["El celular",15],["Las medias",9],["Las gafas",5]]],
+ ["Un agüero de fin de año",[["Comer las doce uvas",39],["Salir a correr con la maleta",27],["Ponerse ropa interior amarilla",18],["Meter lentejas en el bolsillo",11],["Recibir el año con plata en la mano",5]]],
+ ["Excusa para llegar tarde",[["El trancón",40],["No sonó la alarma",25],["Estaba lloviendo",17],["No encontraba qué ponerme",12],["Se me varó el carro",6]]],
+ ["¿Qué hace uno con un regalo que no le gustó?",[["Fingir que le encanta",39],["Regalárselo a otro",31],["Guardarlo",15],["Cambiarlo",10],["Quejarse",5]]],
+ ["Lo primero que se hace al despertarse",[["Mirar el celular",45],["Ir al baño",28],["Tomar tinto",14],["Seguir durmiendo",8],["Bañarse",5]]],
+ ["Algo que hace un borracho en una fiesta",[["Bailar solo",34],["Llorar",26],["Cantar a gritos",21],["Declarar su amor",11],["Dormirse",8]]],
+ ["Un regalo que nadie quiere recibir",[["Medias",44],["Ropa interior",23],["Un jabón",15],["Un pocillo",11],["Un llavero",7]]]
+];
+/*FIN*/
+let G=null,HIST=[],ACTX=null,seguro=0;
+const mezcla=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function sortear(){$("names").value=mezcla(NOMBRES).slice(0,4).join("\n")}
+function sonido(f,d){
+  try{ACTX=ACTX||new (window.AudioContext||window.webkitAudioContext)();ACTX.resume();const o=ACTX.createOscillator(),g=ACTX.createGain();o.frequency.value=f;o.connect(g);g.connect(ACTX.destination);
+    g.gain.setValueAtTime(.2,ACTX.currentTime);g.gain.exponentialRampToValueAtTime(.001,ACTX.currentTime+d);o.start();o.stop(ACTX.currentTime+d)}catch(e){}
+}
+const NOMBREM=["Semifinal 1","Semifinal 2","La final"];
+let GIRO=0,girando=false;
+function empezar(){
+  const n=$("names").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(n.length!==4){$("err").textContent="Se necesitan exactamente 4 equipos.";return}
+  $("err").textContent="";
+  G={eq:n,duelos:[],libres:[0,1,2,3],m:0,n:0,r:0,mp:[0,0],res:[],ver:[],tapadas:[],x:0,dado:null,vista:"rul"};HIST=[];girando=false;pintar();
+}
+/* Primer giro: un equipo; segundo giro: su rival. Los otros dos forman la otra semifinal */
+function dibujar(){
+  const l=G.libres,p=360/l.length,pt=a=>[98*Math.sin(a*Math.PI/180),-98*Math.cos(a*Math.PI/180)].map(v=>v.toFixed(2)).join(" ");
+  $("rueda").innerHTML=l.map((e,k)=>{const a=k*p,t=G.eq[e];return `<path d="M0 0L${pt(a)}A98 98 0 0 1 ${pt(a+p)}Z" fill="${["#c0392b","#3f7d3a","#24577a","#8a6d0f"][e]}" stroke="#f6f1e3" stroke-width="1.5"/><text transform="rotate(${a+p/2-90}) translate(92 0)" text-anchor="end" dominant-baseline="middle" font-size="8.5" font-weight="700" fill="#fff">${esc(t.length>19?t.slice(0,18)+"…":t)}</text>`}).join("");
+}
+function girar(){
+  if(!G||G.vista!=="rul"||girando)return;girando=true;$("bGirar").disabled=true;
+  const juego=G,l=G.libres,k=Math.floor(Math.random()*l.length),paso=360/l.length;
+  GIRO+=1800+(((360-(k+.5)*paso)-GIRO%360)%360+360)%360;
+  $("rueda").style.transform=`rotate(${GIRO}deg)`;
+  setTimeout(()=>{
+    girando=false;if(G!==juego)return;
+    const e=G.libres.splice(k,1)[0];
+    if(G.primero===undefined){G.primero=e;$("rRes").textContent=G.eq[e]}
+    else{G.duelos=[[G.primero,e],G.libres.slice()];G.vista="cal"}
+    $("bGirar").disabled=false;
+    if(G.vista==="rul"){dibujar();$("rTit").textContent="¿Contra quién juega "+G.eq[e]+"?";try{localStorage.setItem(KEY,JSON.stringify(G))}catch(x){}}else pintar();
+  },3300);
+}
+function jugar(){G.vista="juego";pintar()}
+const anotar=()=>HIST.push(JSON.stringify(G));
+const ronda=()=>PREGUNTAS[G.r];
+const bolsa=()=>G.ver.reduce((s,i)=>s+ronda()[1][i][1],0);
+function destapar(i){
+  if(G.ver.includes(i)||G.tapadas?.includes(i))return;
+  anotar();
+  if(G.dado===null){G.ver.push(i);sonido(880,.25)}else{G.tapadas=(G.tapadas||[]).concat(i);sonido(520,.2)}
+  pintar();
+}
+function error(){
+  if(G.dado!==null||G.x>=4)return;
+  anotar();G.x++;sonido(140,.7);pintar();
+  $("grande").classList.remove("hide");setTimeout(()=>$("grande").classList.add("hide"),800);
+}
+function dar(k){if(G.dado!==null)return;anotar();G.dado=k;G.mp[G.duelos[G.m].indexOf(k)]++;sonido(660,.3);pintar()}
+function deshacer(){if(!HIST.length)return;G=JSON.parse(HIST.pop());pintar()}
+/* Gana el enfrentamiento el primero que se lleve 2 preguntas */
+const terminado=()=>G.dado!==null&&Math.max(...G.mp)>=2;
+const ganador=()=>G.duelos[G.m][G.mp[0]>G.mp[1]?0:1];
+function siguiente(){
+  if(G.dado===null)return;
+  const fin=terminado();
+  if(fin){
+    G.res.push(ganador());
+    if(G.m===2){G.vista="fin";pintar();return}
+    G.m++;G.n=0;G.mp=[0,0];
+    if(G.m===2)G.duelos.push([G.res[0],G.res[1]]);
+    G.vista="cal";
+  }else G.n++;
+  G.r=(G.r+1)%PREGUNTAS.length;G.ver=[];G.tapadas=[];G.x=0;G.dado=null;HIST=[];pintar();
+}
+function salir(){
+  if(!seguro){$("bSalir").textContent="¿Seguro? Toca otra vez";seguro=setTimeout(()=>{seguro=0;$("bSalir").textContent="Salir"},3000);return}
+  clearTimeout(seguro);seguro=0;$("bSalir").textContent="Salir";G=null;HIST=[];pintar();
+}
+const cuadro=()=>`<div class="tabla" style="grid-template-columns:1fr">${[0,1,2].map(i=>{const d=G.duelos[i];
+  return `<div style="${i===G.m&&G.vista==="cal"?"background:var(--oro);color:var(--verde);border-radius:8px":""}"><span>${NOMBREM[i]}</span><b>${d?esc(G.eq[d[0]])+" vs "+esc(G.eq[d[1]]):"Ganador S1 vs Ganador S2"}${G.res[i]!==undefined?" · 🏅 "+esc(G.eq[G.res[i]]):""}</b></div>`}).join("")}</div>`;
+function pintar(){
+  try{G?localStorage.setItem(KEY,JSON.stringify(G)):localStorage.removeItem(KEY)}catch(e){}
+  $("setup").classList.toggle("hide",!!G);
+  for(const [id,v] of [["ruleta","rul"],["calendario","cal"],["juego","juego"],["fin","fin"]])$(id).classList.toggle("hide",!G||G.vista!==v);
+  if(!G)return;
+  if(G.vista==="rul"){
+    if(!girando){dibujar();$("bGirar").disabled=false;$("rTit").textContent=G.primero===undefined?"Sorteo de la semifinal 1":"¿Contra quién juega "+G.eq[G.primero]+"?";$("rRes").textContent=G.primero===undefined?"":G.eq[G.primero]}
+    return;
+  }
+  if(G.vista==="cal"){
+    $("calendario").innerHTML=`<h2>${G.m===2?"🏆 LA FINAL":NOMBREM[G.m]}</h2>${cuadro()}<button onclick="jugar()">Jugar ${G.m===2?"la final":"la semifinal "+(G.m+1)} ▶</button><button class="sec" onclick="G=null;pintar()">Volver al inicio</button>`;
+    return;
+  }
+  if(G.vista==="fin"){
+    $("fin").innerHTML=`<h2>🏆 ${esc(G.eq[G.res[2]])}</h2><p>¡Campeones de 100 familiares dijeron!</p>${cuadro()}<button onclick="G=null;pintar()">Jugar otra vez</button>`;
+    return;
+  }
+  const [a,b]=G.duelos[G.m],[q,res]=ronda(),hecho=G.dado!==null;
+  $("fase").textContent=`${NOMBREM[G.m]} · Gana el primero que llegue a 2 · Pregunta ${G.r+1} de la hoja`;
+  $("duelo").textContent=`${G.eq[a]}  vs  ${G.eq[b]}`;$("preg").textContent=q;
+  $("casillas").innerHTML=res.map(([t,p],i)=>{const v=G.ver.includes(i)||G.tapadas.includes(i);
+    return `<button class="${v?"ok":""}" onclick="destapar(${i})"><b>${i+1}</b><span>${v?esc(t):""}</span><b>${v?p:""}</b></button>`}).join("");
+  $("equis").textContent="❌".repeat(G.x);$("bolsa").textContent=hecho?"":`Destapado: ${bolsa()} puntos`;
+  $("bX").disabled=hecho||G.x>=4;$("bDes").disabled=!HIST.length;
+  $("ayuda").textContent=hecho?"Pueden destapar las que faltaron":G.x>=4?"Falló el robo: la pregunta es del equipo que jugaba":G.x===3?"Tres errores: el otro equipo puede robar con una respuesta":"";
+  $("dar").innerHTML=hecho?`<b>Pregunta para ${esc(G.eq[G.dado])}</b>`:`<span style="width:100%">¿Quién ganó esta pregunta?</span><button onclick="dar(${a})">${esc(G.eq[a])}</button><button onclick="dar(${b})">${esc(G.eq[b])}</button>`;
+  $("bSig").classList.toggle("hide",!hecho);
+  $("bSig").textContent=!terminado()?(G.mp[0]===1&&G.mp[1]===1?"1 a 1: pregunta decisiva ▶":"Siguiente pregunta ▶"):G.m===2?"Ver campeón 🏆":"Terminar semifinal ▶";
+  $("marcador").innerHTML=[a,b].map((k,i)=>`<div><span>${esc(G.eq[k])}</span><b>${"★".repeat(G.mp[i])+"☆".repeat(2-G.mp[i])}</b></div>`).join("");
+}
+try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+pintar();
+</script></body></html>
